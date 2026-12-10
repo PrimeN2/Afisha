@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1050" viewBox="0 0 1240 1050" role="img" aria-labelledby="title description">
+<title id="title">ER-диаграмма сервиса «Афиша»</title>
+<desc id="description">Девять предметных таблиц, учётная запись Django и журнал аудита.</desc>
+<rect width="1240" height="1050" fill="#ffffff"/>
+<text x="42" y="52" fill="#22364a" font-family="Arial,sans-serif" font-size="32" font-weight="700">Афиша · ER-диаграмма</text>
+<text x="42" y="79" fill="#22364a" font-family="Arial,sans-serif" font-size="17" font-weight="400">PK — первичный ключ     FK — внешний ключ     UQ — уникальный ключ</text>
+<path d="M 206 244 V 320" fill="none" stroke="#286385" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="215" y="265" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">1</text>
+<text x="215" y="308" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">N</text>
+<path d="M 372 375 H 455" fill="none" stroke="#286385" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="383" y="364" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">1</text>
+<text x="433" y="364" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">N</text>
+<path d="M 372 636 H 415 V 430 H 455" fill="none" stroke="#286385" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="383" y="626" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">1</text>
+<text x="433" y="418" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">N</text>
+<path d="M 620 472 V 562" fill="none" stroke="#286385" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="629" y="493" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">1</text>
+<text x="629" y="550" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">N</text>
+<path d="M 1034 244 V 320" fill="none" stroke="#286385" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="1044" y="267" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">0..1</text>
+<text x="1044" y="306" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">0..1</text>
+<path d="M 1034 472 V 562" fill="none" stroke="#286385" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="1044" y="495" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">1</text>
+<text x="1044" y="550" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">N</text>
+<path d="M 868 629 H 785" fill="none" stroke="#286385" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="843" y="616" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">1</text>
+<text x="797" y="616" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">N</text>
+<path d="M 620 714 V 809" fill="none" stroke="#286385" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="629" y="737" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">1</text>
+<text x="629" y="796" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">N</text>
+<path d="M 1034 714 V 809" fill="none" stroke="#286385" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="1044" y="737" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">1</text>
+<text x="1044" y="796" fill="#286385" font-family="Arial,sans-serif" font-size="16" font-weight="700">N</text>
+<rect x="42" y="116" width="330" height="128" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="42" y="116" width="330" height="38" rx="7" fill="#174d6b"/>
+<rect x="42" y="143" width="330" height="11" fill="#174d6b"/>
+<text x="55" y="142" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">venues</text>
+<text x="55" y="176" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  venue_id</text>
+<text x="55" y="200" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">name, city, address</text>
+<text x="55" y="224" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">UQ  (city, name)</text>
+<rect x="42" y="320" width="330" height="200" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="42" y="320" width="330" height="38" rx="7" fill="#174d6b"/>
+<rect x="42" y="347" width="330" height="11" fill="#174d6b"/>
+<text x="55" y="346" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">events</text>
+<text x="55" y="380" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  event_id</text>
+<text x="55" y="404" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">FK  venue_id</text>
+<text x="55" y="428" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">title, description</text>
+<text x="55" y="452" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">starts_at, ends_at</text>
+<text x="55" y="476" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">is_published</text>
+<text x="55" y="500" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">UQ  (venue_id, title, starts_at)</text>
+<rect x="42" y="580" width="330" height="128" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="42" y="580" width="330" height="38" rx="7" fill="#174d6b"/>
+<rect x="42" y="607" width="330" height="11" fill="#174d6b"/>
+<text x="55" y="606" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">ticket_categories</text>
+<text x="55" y="640" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  category_id</text>
+<text x="55" y="664" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">UQ  name</text>
+<text x="55" y="688" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">description</text>
+<rect x="42" y="809" width="330" height="152" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="42" y="809" width="330" height="38" rx="7" fill="#536574"/>
+<rect x="42" y="836" width="330" height="11" fill="#536574"/>
+<text x="55" y="835" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">audit_log</text>
+<text x="55" y="869" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  id</text>
+<text x="55" y="893" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">entity, record_id, operation</text>
+<text x="55" y="917" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">changed_at, database_user</text>
+<text x="55" y="941" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">old_data, new_data</text>
+<text x="55" y="983" fill="#536574" font-family="Arial,sans-serif" font-size="15" font-weight="400">Изменения orders и event_ticket_types</text>
+<rect x="455" y="320" width="330" height="152" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="455" y="320" width="330" height="38" rx="7" fill="#174d6b"/>
+<rect x="455" y="347" width="330" height="11" fill="#174d6b"/>
+<text x="468" y="346" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">event_ticket_types</text>
+<text x="468" y="380" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  offer_id</text>
+<text x="468" y="404" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">FK  event_id, category_id</text>
+<text x="468" y="428" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">price, capacity</text>
+<text x="468" y="452" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">UQ  (event_id, category_id)</text>
+<rect x="455" y="562" width="330" height="152" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="455" y="562" width="330" height="38" rx="7" fill="#174d6b"/>
+<rect x="455" y="589" width="330" height="11" fill="#174d6b"/>
+<text x="468" y="588" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">order_items</text>
+<text x="468" y="622" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  id</text>
+<text x="468" y="646" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">FK  order_id, offer_id</text>
+<text x="468" y="670" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">quantity, unit_price</text>
+<text x="468" y="694" fill="#22364a" font-family="Menlo,monospace" font-size="13" font-weight="400">UQ  (order_id, offer_id, unit_price)</text>
+<rect x="455" y="809" width="330" height="152" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="455" y="809" width="330" height="38" rx="7" fill="#174d6b"/>
+<rect x="455" y="836" width="330" height="11" fill="#174d6b"/>
+<text x="468" y="835" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">tickets</text>
+<text x="468" y="869" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  ticket_id</text>
+<text x="468" y="893" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">FK  order_item_id</text>
+<text x="468" y="917" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">UQ  ticket_code</text>
+<text x="468" y="941" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">issued_at</text>
+<rect x="868" y="116" width="330" height="128" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="868" y="116" width="330" height="38" rx="7" fill="#536574"/>
+<rect x="868" y="143" width="330" height="11" fill="#536574"/>
+<text x="881" y="142" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">auth_user</text>
+<text x="881" y="176" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  id</text>
+<text x="881" y="200" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">UQ  username</text>
+<text x="881" y="224" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">password, is_staff, …</text>
+<text x="881" y="266" fill="#536574" font-family="Arial,sans-serif" font-size="15" font-weight="400">Вход в приложение</text>
+<rect x="868" y="320" width="330" height="152" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="868" y="320" width="330" height="38" rx="7" fill="#174d6b"/>
+<rect x="868" y="347" width="330" height="11" fill="#174d6b"/>
+<text x="881" y="346" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">customers</text>
+<text x="881" y="380" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  customer_id</text>
+<text x="881" y="404" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">FK, UQ  user_id</text>
+<text x="881" y="428" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">UQ  email</text>
+<text x="881" y="452" fill="#22364a" font-family="Menlo,monospace" font-size="13" font-weight="400">first_name, last_name, registered_at</text>
+<rect x="868" y="562" width="330" height="152" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="868" y="562" width="330" height="38" rx="7" fill="#174d6b"/>
+<rect x="868" y="589" width="330" height="11" fill="#174d6b"/>
+<text x="881" y="588" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">orders</text>
+<text x="881" y="622" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  order_id</text>
+<text x="881" y="646" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">FK  customer_id</text>
+<text x="881" y="670" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">UQ  reference</text>
+<text x="881" y="694" fill="#22364a" font-family="Menlo,monospace" font-size="13" font-weight="400">status, created_at, expires_at, paid_at</text>
+<rect x="868" y="809" width="330" height="152" rx="7" fill="#f3f5f7" stroke="#a9bac7"/>
+<rect x="868" y="809" width="330" height="38" rx="7" fill="#174d6b"/>
+<rect x="868" y="836" width="330" height="11" fill="#174d6b"/>
+<text x="881" y="835" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="700">payments</text>
+<text x="881" y="869" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">PK  id</text>
+<text x="881" y="893" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">FK  order_id</text>
+<text x="881" y="917" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">outcome, amount, created_at</text>
+<text x="881" y="941" fill="#22364a" font-family="Menlo,monospace" font-size="15" font-weight="400">UQ  (order_id, idempotency_key)</text>
+<text x="42" y="1020" fill="#22364a" font-family="Arial,sans-serif" font-size="15" font-weight="400">Предметные таблицы выделены синим. Подписи у линий показывают кратность связи.</text>
+</svg>

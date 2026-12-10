@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:17.11-bookworm
+    environment:
+      POSTGRES_DB: afisha
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python3 scripts/make_env.py}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?Run python3 scripts/make_env.py}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Run python3 scripts/make_env.py}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init_roles.sh:/docker-entrypoint-initdb.d/10_roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d afisha"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: .
+    environment:
+      <<: &django_environment
+        DB_HOST: db
+        DB_NAME: afisha
+        DB_PORT: "5432"
+        DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Run python3 scripts/make_env.py}
+      DB_USER: afisha_owner
+      DB_PASSWORD: ${DB_OWNER_PASSWORD:?Run python3 scripts/make_env.py}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-ec", "python manage.py migrate --noinput && python manage.py grant_runtime"]
+
+  web:
+    build: .
+    environment:
+      <<: *django_environment
+      DB_USER: afisha_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:?Run python3 scripts/make_env.py}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/events/?page_size=1', timeout=3).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+
+volumes:
+  postgres_data:
