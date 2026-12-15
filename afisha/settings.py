@@ -1,6 +1,33 @@
 import os
 
 
+from datetime import timedelta
+
+
+DEFAULT_PAGE_SIZE = 20
+HOLD_TTL = timedelta(minutes=15)
+DATABASE_CONNECT_TIMEOUT = 5
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.BasicAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_PAGINATION_CLASS": "ticketing.pagination.CollectionPagination",
+    "EXCEPTION_HANDLER": "ticketing.errors.exception_handler",
+    "PAGE_SIZE": DEFAULT_PAGE_SIZE,
+}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Афиша",
+    "DESCRIPTION": "Каталог мероприятий, бронирование билетов и учебная оплата.",
+    "VERSION": "1.0.0",
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SWAGGER_UI_SETTINGS": {"deepLinking": True},
+}
+
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 DEBUG = False
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
@@ -35,7 +62,7 @@ DATABASES = {
         "PASSWORD": os.environ.get("DB_PASSWORD", ""),
         "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
         "PORT": os.environ.get("DB_PORT", "5432"),
-        "OPTIONS": {"connect_timeout": 5},
+        "OPTIONS": {"connect_timeout": DATABASE_CONNECT_TIMEOUT},
     }
 }
 AUTH_PASSWORD_VALIDATORS = [
@@ -49,21 +76,3 @@ TIME_ZONE = "Europe/Moscow"
 USE_TZ = True
 STATIC_URL = "/static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.BasicAuthentication"],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_PAGINATION_CLASS": "ticketing.pagination.CollectionPagination",
-    "EXCEPTION_HANDLER": "ticketing.errors.exception_handler",
-    "PAGE_SIZE": 20,
-}
-SPECTACULAR_SETTINGS = {
-    "TITLE": "Афиша",
-    "DESCRIPTION": "Каталог мероприятий, бронирование билетов и учебная оплата.",
-    "VERSION": "1.0.0",
-    "SWAGGER_UI_DIST": "SIDECAR",
-    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
-    "SERVE_INCLUDE_SCHEMA": False,
-    "SWAGGER_UI_SETTINGS": {"deepLinking": True},
-}

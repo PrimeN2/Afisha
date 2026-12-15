@@ -1,6 +1,7 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import connection, transaction
 from django.db.models.functions import Now
@@ -32,7 +33,7 @@ class Command(BaseCommand):
             now = timezone.now()
             event = Event.objects.filter(
                 venue=venue, title=DEMO_TITLE, is_published=True,
-                starts_at__gte=now + timedelta(minutes=15),
+                starts_at__gte=now + settings.HOLD_TTL,
             ).order_by("starts_at", "id").first()
             if event is None:
                 start = now + timedelta(days=7)
