@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.db import connection, transaction
+from django.db import transaction
 from django.db.models import BigIntegerField, Exists, F, Func, OuterRef, Prefetch
 from django.db.models.functions import Now
 from drf_spectacular.utils import extend_schema, extend_schema_view
@@ -63,9 +63,7 @@ class OfferSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         if not hasattr(instance, "available"):
             # A newly written offer has not been loaded through the annotated queryset.
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT available_tickets(%s)", [instance.pk])
-                instance.available = cursor.fetchone()[0]
+            instance.available = instance.available_seats
         return super().to_representation(instance)
 
 

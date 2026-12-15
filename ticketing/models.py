@@ -1,7 +1,9 @@
 from django.conf import settings
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import connection, models
 from django.db.models import F, Q
 from django.db.models.functions import Now
+from django.utils import timezone
 
 
 class Venue(models.Model):
@@ -9,6 +11,18 @@ class Venue(models.Model):
     name = models.CharField(max_length=150)
     city = models.CharField(max_length=120)
     address = models.CharField(max_length=240)
+
+    def __repr__(self):
+        return f"Venue(id={self.pk!r}, name={self.name!r}, city={self.city!r})"
+
+    def clean(self):
+        invalid_fields = {
+            field: "???????? ?? ????? ???? ??????."
+            for field in ("name", "city", "address")
+            if not getattr(self, field).strip()
+        }
+        if invalid_fields:
+            raise ValidationError(invalid_fields)
 
     class Meta:
         db_table = "venues"
@@ -25,6 +39,17 @@ class Event(models.Model):
     is_published = models.BooleanField(db_default=True)
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
+
+    @property
+    def is_upcoming(self):
+        return self.starts_at is not None and self.starts_at > timezone.now()
+
+    def __repr__(self):
+        return f"Event(id={self.pk!r}, title={self.title!r})"
+
+    def clean(self):
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({"ends_at": "????????? ?????? ???? ????? ??????."})
 
     class Meta:
         db_table = "events"
@@ -59,6 +84,32 @@ class Offer(models.Model):
     category = models.ForeignKey(TicketCategory, on_delete=models.PROTECT, related_name="offers")
     price = models.DecimalField(max_digits=10, decimal_places=2)
     capacity = models.PositiveIntegerField()
+
+    @property
+    def available_seats(self):
+        if self.pk is None:
+            return self.capacity
+        if hasattr(self, "available"):
+            return self.available
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT available_tickets(%s)", [self.pk])
+            return cursor.fetchone()[0]
+
+    @property
+    def sold_count(self):
+        return Ticket.objects.filter(order_item__offer=self).count()
+
+    def __repr__(self):
+        return f"Offer(id={self.pk!r}, event_id={self.event_id!r}, capacity={self.capacity!r})"
+
+    def clean(self):
+        errors = {}
+        if self.price is not None and self.price <= 0:
+            errors["price"] = "???? ?????? ???? ?????????????."
+        if self.capacity is not None and self.capacity <= 0:
+            errors["capacity"] = "??????????? ?????? ???? ?????????????."
+        if errors:
+            raise ValidationError(errors)
 
     class Meta:
         db_table = "event_ticket_types"
