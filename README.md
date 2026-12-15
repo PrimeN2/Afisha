@@ -18,6 +18,10 @@ docker compose up -d --build
 docker compose run --rm migrate python manage.py seed_data
 ```
 
+В Windows PowerShell вместо `python3` можно использовать `python`. Если порт 8000 занят, задайте свободный порт в `.env`, например `HTTP_PORT=58019`, перед запуском Compose.
+
+Проверьте запуск командой `docker compose ps`: сервисы `db` и `web` должны работать. Сервис `migrate` выполняет миграции и завершается.
+
 Откройте Swagger по адресу `http://127.0.0.1:<HTTP_PORT>/api/docs/`. Порт указан в `.env` и по умолчанию равен 8000. Схема OpenAPI доступна по адресу `/api/schema/`. PostgreSQL запускается в закрытой сети Compose, а порт API открывается на localhost.
 
 Для работы с каталогом и отчётами создайте администратора. Пароль вводится в терминале.
