@@ -152,6 +152,24 @@ class Order(models.Model):
     expires_at = models.DateTimeField()
     paid_at = models.DateTimeField(null=True, blank=True)
 
+    def is_expired(self, at=None):
+        if self.status == OrderStatus.EXPIRED:
+            return True
+        if self.status != OrderStatus.PENDING:
+            return False
+        at = timezone.now() if at is None else at
+        return self.expires_at is not None and self.expires_at <= at
+
+    def can_be_paid(self, at=None):
+        return self.status == OrderStatus.PENDING and not self.is_expired(at)
+
+    def can_be_cancelled(self, at=None):
+        return self.status == OrderStatus.PENDING and not self.is_expired(at)
+
+    @property
+    def total_tickets(self):
+        return sum(item.quantity for item in self.items.all())
+
     class Meta:
         db_table = "orders"
         indexes = [
@@ -216,6 +234,10 @@ class Payment(models.Model):
     outcome = models.CharField(max_length=8, choices=PaymentOutcome.choices)
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     created_at = models.DateTimeField(db_default=Now())
+
+    @property
+    def is_successful(self):
+        return self.outcome == PaymentOutcome.SUCCESS
 
     class Meta:
         db_table = "payments"

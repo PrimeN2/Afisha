@@ -33,6 +33,33 @@ class CheckoutTests(TransactionTestCase):
         self.client = APIClient()
         self.client.force_authenticate(user=user)
 
+    def test_order_helpers_follow_the_hold_deadline(self):
+        response = self.reserve_api()
+        order = Order.objects.get(pk=response.data["id"])
+        before = order.expires_at - timedelta(seconds=1)
+        deadline = order.expires_at
+        self.assertFalse(order.is_expired(before))
+        self.assertTrue(order.can_be_paid(before))
+        self.assertTrue(order.can_be_cancelled(before))
+        self.assertTrue(order.is_expired(deadline))
+        self.assertFalse(order.can_be_paid(deadline))
+        self.assertFalse(order.can_be_cancelled(deadline))
+        self.assertEqual(order.total_tickets, 2)
+        order.status = "paid"
+        self.assertFalse(order.is_expired(deadline))
+        self.assertFalse(order.can_be_paid(before))
+        self.assertFalse(order.can_be_cancelled(before))
+        order.status = "expired"
+        self.assertTrue(order.is_expired(before))
+
+    def test_payment_helper_distinguishes_declined_payment(self):
+        response = self.reserve_api()
+        order_id = response.data["id"]
+        self.assertEqual(self.pay_api(order_id, "decline", "declined").status_code, 200)
+        self.assertFalse(Payment.objects.get(order_id=order_id).is_successful)
+        self.assertEqual(self.pay_api(order_id, "success", "paid").status_code, 200)
+        self.assertTrue(Payment.objects.get(order_id=order_id, outcome="success").is_successful)
+
     def reserve_api(self, quantity=2):
         return self.client.post(
             "/api/orders/", {"items": [{"offer_id": self.offer.pk, "quantity": quantity}]},

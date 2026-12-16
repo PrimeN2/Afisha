@@ -140,7 +140,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         )
         payment = Payment.objects.get(pk=payment_id)
         tickets = tickets_with_details().filter(order_item__order_id=order.pk)
-        if payment.outcome != PaymentOutcome.SUCCESS:
+        if not payment.is_successful:
             tickets = tickets.none()
         return Response(PayResultSerializer({"payment": payment, "tickets": tickets}).data)
 
