@@ -76,6 +76,36 @@ class CatalogTests(TransactionTestCase):
                          .data["first_name"], "Алина")
         self.assertEqual(client.get("/api/reports/").status_code, 403)
 
+    def test_registration_normalizes_before_checking_unique_email(self):
+        client = APIClient()
+        payload = {
+            "username": "first_buyer",
+            "password": token_urlsafe(24),
+            "email": "  First@example.test  ",
+            "first_name": "????",
+            "last_name": "???????",
+        }
+        first = client.post("/api/customers/", payload, format="json")
+        self.assertEqual(first.status_code, 201, first.data)
+        self.assertEqual(first.data["email"], "first@example.test")
+        second = client.post("/api/customers/", {
+            **payload, "username": "second_buyer", "email": "FIRST@example.test",
+        }, format="json")
+        self.assertEqual(second.status_code, 400)
+        self.assertIn("email", second.data)
+        self.assertFalse(get_user_model().objects.filter(username="second_buyer").exists())
+
+    def test_registration_reports_weak_password_under_password_field(self):
+        response = APIClient().post("/api/customers/", {
+            "username": "buyer",
+            "password": "12345678",
+            "email": "buyer@example.test",
+            "first_name": "????",
+            "last_name": "???????",
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("password", response.data)
+
     def test_csv_import_rolls_back_batch_on_bad_row(self):
         venue = Venue.objects.create(name="Сцена", city="Казань", address="Театральная, 1")
         with TemporaryDirectory() as directory:

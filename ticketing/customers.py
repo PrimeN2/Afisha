@@ -12,6 +12,19 @@ from .models import Customer
 User = get_user_model()
 
 
+def normalize_email_field(data):
+    if isinstance(data, dict) and isinstance(data.get("email"), str):
+        return {**data, "email": data["email"].strip().lower()}
+    return data
+
+
+def validate_registration_password(password, username, email):
+    try:
+        password_validation.validate_password(password, User(username=username, email=email))
+    except DjangoValidationError as exc:
+        raise serializers.ValidationError({"password": exc.messages}) from exc
+
+
 class CustomerSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source="user.username", read_only=True)
 
@@ -21,9 +34,7 @@ class CustomerSerializer(serializers.ModelSerializer):
         read_only_fields = ["registered_at"]
 
     def to_internal_value(self, data):
-        if isinstance(data, dict) and isinstance(data.get("email"), str):
-            data = {**data, "email": data["email"].strip().lower()}
-        return super().to_internal_value(data)
+        return super().to_internal_value(normalize_email_field(data))
 
     def update(self, instance, validated_data):
         for field, value in validated_data.items():
@@ -44,12 +55,7 @@ class RegisterSerializer(CustomerSerializer):
         fields = [*CustomerSerializer.Meta.fields, "password"]
 
     def validate(self, attrs):
-        try:
-            password_validation.validate_password(
-                attrs["password"], User(username=attrs["username"], email=attrs["email"])
-            )
-        except DjangoValidationError as exc:
-            raise serializers.ValidationError({"password": exc.messages}) from exc
+        validate_registration_password(attrs["password"], attrs["username"], attrs["email"])
         return attrs
 
     @transaction.atomic
