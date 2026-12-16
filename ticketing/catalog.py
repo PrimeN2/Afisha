@@ -8,6 +8,8 @@ from rest_framework import filters, serializers, status, viewsets
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 from rest_framework.response import Response
 
+from .constants import (INVALID_EVENT_END, INVALID_DATE_RANGE, DUPLICATE_OFFER_CATEGORY, IMMUTABLE_OFFER_RELATIONS)
+
 from .models import Event, Offer, TicketCategory, Venue
 
 

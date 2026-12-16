@@ -10,6 +10,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 
+from .constants import (INVALID_DATE_RANGE)
+
 SQL_DIR = Path(__file__).resolve().with_name("sql") / "reports"
 REPORTS = {
     "availability": ("Доступность билетов по предложениям", {"event_id"}),
