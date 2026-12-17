@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from . import services
-from .catalog import StableOrderingFilter
+from .filters import StableOrderingFilter
 from .customers import customer_profile
 from .permissions import IsOrderOwner
 from .queries import tickets_with_details
