@@ -1,14 +1,14 @@
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import BigIntegerField, Exists, F, Func, OuterRef, Prefetch
-from django.db.models.functions import Now
+from django.db.models import BigIntegerField, F, Func, Prefetch
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import filters, serializers, status, viewsets
 from rest_framework.response import Response
 
 from .constants import (INVALID_EVENT_END, INVALID_DATE_RANGE, DUPLICATE_OFFER_CATEGORY)
 
+from .filters import filter_events
 from .models import Event, Offer, TicketCategory, Venue
 from .permissions import PublicReadStaffWrite
 from .serializers import OfferSerializer
@@ -51,7 +51,7 @@ class EventSerializer(serializers.ModelSerializer):
         starts_at = attrs.get("starts_at", getattr(self.instance, "starts_at", None))
         ends_at = attrs.get("ends_at", getattr(self.instance, "ends_at", None))
         if starts_at and ends_at and ends_at <= starts_at:
-            raise serializers.ValidationError({"ends_at": "Окончание должно быть позже начала."})
+            raise serializers.ValidationError({"ends_at": INVALID_EVENT_END})
         return attrs
 
 
@@ -66,7 +66,7 @@ class NewEventSerializer(EventSerializer):
 
     def validate_offers(self, offers):
         if len({offer["category"].pk for offer in offers}) != len(offers):
-            raise serializers.ValidationError("Каждую категорию можно добавить один раз.")
+            raise serializers.ValidationError(DUPLICATE_OFFER_CATEGORY)
         return offers
 
     @transaction.atomic
@@ -88,7 +88,7 @@ class EventFilters(serializers.Serializer):
     def validate(self, attrs):
         start, end = attrs.get("starts_from"), attrs.get("starts_before")
         if start and end and start >= end:
-            raise serializers.ValidationError("Верхняя граница должна быть позже нижней.")
+            raise serializers.ValidationError(INVALID_DATE_RANGE)
         return attrs
 
 
@@ -153,23 +153,7 @@ class EventViewSet(CatalogViewSet):
         params = EventFilters(data=self.request.query_params)
         params.is_valid(raise_exception=True)
         values = params.validated_data
-        for key, lookup in {
-            "city": "venue__city__iexact",
-            "venue_id": "venue_id",
-            "starts_from": "starts_at__gte",
-            "starts_before": "starts_at__lt",
-        }.items():
-            if key in values:
-                queryset = queryset.filter(**{lookup: values[key]})
-        matching_offers = offers_with_availability().filter(event_id=OuterRef("pk"))
-        if "category_id" in values:
-            matching_offers = matching_offers.filter(category_id=values["category_id"])
-        if values.get("has_available"):
-            matching_offers = matching_offers.filter(available__gt=0)
-            queryset = queryset.filter(starts_at__gt=Now())
-        if "category_id" in values or values.get("has_available"):
-            queryset = queryset.filter(Exists(matching_offers))
-        return queryset
+        return filter_events(queryset, values, offers_with_availability)
 
     def create(self, request, *args, **kwargs):
         serializer = NewEventSerializer(data=request.data, context=self.get_serializer_context())

@@ -17,7 +17,7 @@ class Venue(models.Model):
 
     def clean(self):
         invalid_fields = {
-            field: "???????? ?? ????? ???? ??????."
+            field: "Значение не может быть пустым."
             for field in ("name", "city", "address")
             if not getattr(self, field).strip()
         }
@@ -49,7 +49,7 @@ class Event(models.Model):
 
     def clean(self):
         if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
-            raise ValidationError({"ends_at": "????????? ?????? ???? ????? ??????."})
+            raise ValidationError({"ends_at": "Окончание должно быть позже начала."})
 
     class Meta:
         db_table = "events"
@@ -105,9 +105,9 @@ class Offer(models.Model):
     def clean(self):
         errors = {}
         if self.price is not None and self.price <= 0:
-            errors["price"] = "???? ?????? ???? ?????????????."
+            errors["price"] = "Цена должна быть положительной."
         if self.capacity is not None and self.capacity <= 0:
-            errors["capacity"] = "??????????? ?????? ???? ?????????????."
+            errors["capacity"] = "???????Цена должна быть положительной."
         if errors:
             raise ValidationError(errors)
 

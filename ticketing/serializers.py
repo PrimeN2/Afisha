@@ -22,7 +22,7 @@ class OfferSerializer(serializers.ModelSerializer):
             field in attrs and attrs[field].pk != getattr(self.instance, f"{field}_id")
             for field in ("event", "category")
         ):
-            raise serializers.ValidationError("Мероприятие и категорию предложения менять нельзя.")
+            raise serializers.ValidationError(IMMUTABLE_OFFER_RELATIONS)
         return attrs
 
     def update(self, instance, validated_data):
