@@ -3,10 +3,11 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import generics, serializers
 from rest_framework.exceptions import NotFound
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.validators import UniqueValidator
 
 from .models import Customer
+from .permissions import IsCustomerSelf
 
 
 User = get_user_model()
@@ -84,7 +85,10 @@ class RegisterView(generics.CreateAPIView):
 
 class ProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = CustomerSerializer
+    permission_classes = [IsAuthenticated, IsCustomerSelf]
     http_method_names = ["get", "patch", "head", "options"]
 
     def get_object(self):
-        return customer_profile(self.request.user)
+        customer = customer_profile(self.request.user)
+        self.check_object_permissions(self.request, customer)
+        return customer

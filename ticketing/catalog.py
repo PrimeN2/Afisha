@@ -5,18 +5,13 @@ from django.db.models import BigIntegerField, Exists, F, Func, OuterRef, Prefetc
 from django.db.models.functions import Now
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import filters, serializers, status, viewsets
-from rest_framework.permissions import BasePermission, SAFE_METHODS
 from rest_framework.response import Response
 
 from .constants import (INVALID_EVENT_END, INVALID_DATE_RANGE, DUPLICATE_OFFER_CATEGORY)
 
 from .models import Event, Offer, TicketCategory, Venue
+from .permissions import PublicReadStaffWrite
 from .serializers import OfferSerializer
-
-
-class PublicReadStaffWrite(BasePermission):
-    def has_permission(self, request, view):
-        return request.method in SAFE_METHODS or request.user.is_staff
 
 
 class StableOrderingFilter(filters.OrderingFilter):

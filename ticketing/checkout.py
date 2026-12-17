@@ -2,11 +2,13 @@ from django.db.models import CharField, DecimalField, F, Func, Prefetch
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import filters, mixins, serializers, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from . import services
 from .catalog import StableOrderingFilter
 from .customers import customer_profile
+from .permissions import IsOrderOwner
 from .queries import tickets_with_details
 from .models import Order, OrderItem, OrderStatus, Payment, PaymentOutcome, Ticket
 
@@ -86,6 +88,7 @@ class OrderFilters(serializers.Serializer):
 )
 class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     serializer_class = OrderSerializer
+    permission_classes = [IsAuthenticated, IsOrderOwner]
     filter_backends = [StableOrderingFilter]
     ordering_fields = ["id", "created_at", "paid_at", "total"]
     ordering = ["-created_at", "-id"]
