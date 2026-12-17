@@ -1,25 +1,17 @@
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import BigIntegerField, F, Func, Prefetch
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import filters, serializers, status, viewsets
 from rest_framework.response import Response
 
 from .constants import (INVALID_EVENT_END, INVALID_DATE_RANGE, DUPLICATE_OFFER_CATEGORY)
 
-from .filters import filter_events
+from .filters import StableOrderingFilter, filter_events
 from .models import Event, Offer, TicketCategory, Venue
 from .permissions import PublicReadStaffWrite
+from .queries import catalog_events, catalog_offers, offers_with_availability
 from .serializers import OfferSerializer
-
-
-class StableOrderingFilter(filters.OrderingFilter):
-    def get_ordering(self, request, queryset, view):
-        ordering = tuple(super().get_ordering(request, queryset, view) or ())
-        if not any(field.lstrip("-") == "id" for field in ordering):
-            return (*ordering, "id")
-        return ordering
 
 
 class VenueSerializer(serializers.ModelSerializer):
@@ -92,12 +84,6 @@ class EventFilters(serializers.Serializer):
         return attrs
 
 
-def offers_with_availability():
-    return Offer.objects.select_related("category").annotate(
-        available=Func(F("id"), function="available_tickets", output_field=BigIntegerField())
-    ).order_by("id")
-
-
 class CatalogViewSet(viewsets.ModelViewSet):
     permission_classes = [PublicReadStaffWrite]
     filter_backends = [filters.SearchFilter, StableOrderingFilter]
@@ -125,10 +111,7 @@ class OfferViewSet(CatalogViewSet):
     ordering_fields = ["id", "price", "capacity", "available"]
 
     def get_queryset(self):
-        queryset = offers_with_availability()
-        if not self.request.user.is_staff:
-            queryset = queryset.filter(event__is_published=True)
-        return queryset
+        return catalog_offers(include_unpublished=self.request.user.is_staff)
 
 
 @extend_schema_view(
@@ -142,11 +125,7 @@ class EventViewSet(CatalogViewSet):
     ordering = ["starts_at", "id"]
 
     def get_queryset(self):
-        queryset = Event.objects.select_related("venue").prefetch_related(
-            Prefetch("offers", queryset=offers_with_availability())
-        )
-        if not self.request.user.is_staff:
-            queryset = queryset.filter(is_published=True)
+        queryset = catalog_events(include_unpublished=self.request.user.is_staff)
         if self.action != "list":
             return queryset
 
