@@ -1,6 +1,9 @@
 from django.db import connection, transaction
 from psycopg.types.json import Jsonb
 
+from .models import Payment
+from .queries import tickets_with_details
+
 
 RESERVE_ORDER = "SELECT reserve_order(%s, %s)"
 LOCK_TIMEOUT_SQL = "SET LOCAL lock_timeout = '3s'"
@@ -13,6 +16,13 @@ def reserve(customer_id, items):
 
 def pay(customer_id, order_id, key, outcome):
     return run_operation("SELECT pay_order(%s, %s, %s, %s)", [customer_id, order_id, key, outcome])
+
+
+def payment_result(customer_id, order_id, key, outcome):
+    payment_id = pay(customer_id, order_id, key, outcome)
+    payment = Payment.objects.get(pk=payment_id)
+    tickets = tickets_with_details().filter(order_item__order_id=order_id)
+    return {"payment": payment, "tickets": tickets if payment.is_successful else tickets.none()}
 
 
 def cancel(customer_id, order_id):

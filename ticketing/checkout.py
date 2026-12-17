@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from . import services
 from .catalog import StableOrderingFilter
 from .customers import customer_profile
+from .queries import tickets_with_details
 from .models import Order, OrderItem, OrderStatus, Payment, PaymentOutcome, Ticket
 
 
@@ -134,15 +135,11 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         serializer.is_valid(raise_exception=True)
         key = KeySerializer(data={"idempotency_key": request.headers.get("Idempotency-Key")})
         key.is_valid(raise_exception=True)
-        payment_id = services.pay(
+        result = services.payment_result(
             order.customer_id, order.pk, key.validated_data["idempotency_key"],
             serializer.validated_data["outcome"],
         )
-        payment = Payment.objects.get(pk=payment_id)
-        tickets = tickets_with_details().filter(order_item__order_id=order.pk)
-        if not payment.is_successful:
-            tickets = tickets.none()
-        return Response(PayResultSerializer({"payment": payment, "tickets": tickets}).data)
+        return Response(PayResultSerializer(result).data)
 
     @extend_schema(request=None, responses={200: OrderSerializer})
     @action(detail=True, methods=["post"])
@@ -150,10 +147,6 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         order = self.get_object()
         services.cancel(order.customer_id, order.pk)
         return Response(self.get_serializer(self.get_queryset().get(pk=order.pk)).data)
-
-
-def tickets_with_details():
-    return Ticket.objects.select_related("order_item__offer__event", "order_item__offer__category").order_by("id")
 
 
 class TicketViewSet(viewsets.ReadOnlyModelViewSet):

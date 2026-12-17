@@ -44,3 +44,28 @@ class ReservationServiceTests(SimpleTestCase):
             with self.assertRaisesMessage(RuntimeError, "database operation failed"):
                 services.run_operation.__wrapped__("SELECT reserve_order(%s, %s)", [9, Jsonb([])])
             cursor.fetchone.assert_not_called()
+
+
+class PaymentResultTests(SimpleTestCase):
+    def test_success_reads_issued_tickets(self):
+        self.check_result(True)
+
+    def test_decline_returns_empty_queryset(self):
+        self.check_result(False)
+
+    def check_result(self, successful):
+        outcome = "success" if successful else "decline"
+        with (
+            patch.object(services, "pay", return_value=17) as pay,
+            patch.object(services.Payment.objects, "get") as get,
+            patch.object(services, "tickets_with_details") as query,
+        ):
+            get.return_value.is_successful = successful
+            tickets = query.return_value.filter.return_value
+            result = services.payment_result(2, 3, "payment-key", outcome)
+        pay.assert_called_once_with(2, 3, "payment-key", outcome)
+        get.assert_called_once_with(pk=17)
+        query.return_value.filter.assert_called_once_with(order_item__order_id=3)
+        self.assertIs(result["payment"], get.return_value)
+        self.assertIs(result["tickets"], tickets if successful else tickets.none.return_value)
+        self.assertEqual(tickets.none.call_count, 0 if successful else 1)
