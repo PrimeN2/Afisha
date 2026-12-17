@@ -47,6 +47,17 @@ class CatalogTests(TransactionTestCase):
         self.assertEqual(response.data["results"][0]["offers"][0]["available"], 10)
         self.assertEqual(public.get("/api/events/", {"city": "Казань"}).data["count"], 0)
 
+        same_boundary = public.get("/api/events/", {
+            "starts_from": start.isoformat(), "starts_before": start.isoformat(),
+        })
+        self.assertEqual(same_boundary.status_code, 400)
+        self.assertEqual(public.get("/api/events/", {
+            "starts_from": start.isoformat(),
+        }).data["count"], 1)
+        self.assertEqual(public.get("/api/events/", {
+            "starts_before": start.isoformat(),
+        }).data["count"], 0)
+
         changed = staff.patch(f"/api/offers/{offer_id}/", {"capacity": 9}, format="json")
         self.assertEqual((changed.status_code, changed.data["available"]), (200, 9))
         invalid = staff.patch(f"/api/events/{event_id}/", {"ends_at": start.isoformat()}, format="json")
@@ -82,8 +93,8 @@ class CatalogTests(TransactionTestCase):
             "username": "first_buyer",
             "password": token_urlsafe(24),
             "email": "  First@example.test  ",
-            "first_name": "????",
-            "last_name": "???????",
+            "first_name": "Анна",
+            "last_name": "Петрова",
         }
         first = client.post("/api/customers/", payload, format="json")
         self.assertEqual(first.status_code, 201, first.data)
@@ -100,8 +111,8 @@ class CatalogTests(TransactionTestCase):
             "username": "buyer",
             "password": "12345678",
             "email": "buyer@example.test",
-            "first_name": "????",
-            "last_name": "???????",
+            "first_name": "Анна",
+            "last_name": "Петрова",
         }, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertIn("password", response.data)

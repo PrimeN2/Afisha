@@ -37,7 +37,7 @@ class ReportFilters(serializers.Serializer):
     def validate(self, attrs):
         start, end = attrs.get("paid_from"), attrs.get("paid_before")
         if start and end and start >= end:
-            raise serializers.ValidationError("Верхняя граница должна быть позже нижней.")
+            raise serializers.ValidationError(INVALID_DATE_RANGE)
         return attrs
 
 
