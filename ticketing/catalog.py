@@ -5,8 +5,7 @@ from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import filters, serializers, status, viewsets
 from rest_framework.response import Response
 
-from .constants import (INVALID_EVENT_END, INVALID_DATE_RANGE, DUPLICATE_OFFER_CATEGORY)
-
+from .constants import DUPLICATE_OFFER_CATEGORY, INVALID_DATE_RANGE, INVALID_EVENT_END
 from .filters import StableOrderingFilter, filter_events
 from .models import Event, Offer, TicketCategory, Venue
 from .permissions import PublicReadStaffWrite
