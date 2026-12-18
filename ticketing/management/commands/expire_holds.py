@@ -1,15 +1,14 @@
 from django.core.management.base import BaseCommand
-from django.db import connection
+
+from ticketing.management.helpers import execute_counted_update
 
 
 class Command(BaseCommand):
     help = "Записать в историю истечение срока бронирования."
 
     def handle(self, *args, **options):
-        with connection.cursor() as cursor:
-            cursor.execute("""
-                UPDATE orders SET status = 'expired'
-                WHERE status = 'pending' AND expires_at <= statement_timestamp()
-            """)
-            count = cursor.rowcount
+        count = execute_counted_update("""
+            UPDATE orders SET status = 'expired'
+            WHERE status = 'pending' AND expires_at <= statement_timestamp()
+        """)
         self.stdout.write(f"Просрочено заказов: {count}.")

@@ -8,6 +8,7 @@ from django.db.models.functions import Now
 from django.utils import timezone
 
 from ticketing import services
+from ticketing.management.helpers import lock_command
 from ticketing.models import Customer, Event, Offer, Order, OrderStatus, TicketCategory, Venue
 
 
@@ -21,7 +22,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         with transaction.atomic():
             with connection.cursor() as cursor:
-                cursor.execute("SELECT pg_advisory_xact_lock(hashtext('afisha_demo_hold'))")
+                lock_command(cursor, "afisha_demo_hold")
             venue, _ = Venue.objects.get_or_create(
                 name="Учебный зал", city="Москва", defaults={"address": "Театральная улица, 20"},
             )
