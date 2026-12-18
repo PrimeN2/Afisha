@@ -60,6 +60,16 @@ class CheckoutTests(TransactionTestCase):
         self.assertEqual(self.pay_api(order_id, "success", "paid").status_code, 200)
         self.assertTrue(Payment.objects.get(order_id=order_id, outcome="success").is_successful)
 
+    def test_payment_requires_an_unmodified_idempotency_key(self):
+        booked = self.reserve_api()
+        path = f"/api/orders/{booked.data['id']}/pay/"
+        for key in (None, " leading", "trailing ", "bad/key"):
+            kwargs = {} if key is None else {"HTTP_IDEMPOTENCY_KEY": key}
+            response = self.client.post(path, {"outcome": "success"}, format="json", **kwargs)
+            self.assertEqual(response.status_code, 400, response.data)
+            self.assertIn("idempotency_key", response.data)
+        self.assertFalse(Payment.objects.filter(order_id=booked.data["id"]).exists())
+
     def reserve_api(self, quantity=2):
         return self.client.post(
             "/api/orders/", {"items": [{"offer_id": self.offer.pk, "quantity": quantity}]},

@@ -1,4 +1,3 @@
-from django.db.models import CharField, DecimalField, F, Func, Prefetch
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import filters, mixins, serializers, status, viewsets
 from rest_framework.decorators import action
@@ -9,7 +8,7 @@ from . import services
 from .filters import StableOrderingFilter
 from .customers import customer_profile
 from .permissions import IsOrderOwner
-from .queries import tickets_with_details
+from .queries import customer_orders, tickets_with_details
 from .models import Order, OrderItem, OrderStatus, Payment, PaymentOutcome, Ticket
 
 
@@ -48,6 +47,12 @@ class PaySerializer(serializers.Serializer):
 
 class KeySerializer(serializers.Serializer):
     idempotency_key = serializers.RegexField(r"\A[A-Za-z0-9._-]{1,64}\Z", trim_whitespace=False)
+
+
+def parse_payment_key(headers):
+    serializer = KeySerializer(data={"idempotency_key": headers.get("Idempotency-Key")})
+    serializer.is_valid(raise_exception=True)
+    return serializer.validated_data["idempotency_key"]
 
 
 class PayResultSerializer(serializers.Serializer):
@@ -96,17 +101,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Order.objects.none()
-        queryset = Order.objects.filter(customer=customer_profile(self.request.user)).annotate(
-            total=Func(F("id"), function="order_total", output_field=DecimalField()),
-            effective_status=Func(
-                F("status"), F("expires_at"),
-                function="effective_order_status",
-                output_field=CharField(max_length=12),
-            ),
-        ).prefetch_related(
-            Prefetch("items", queryset=OrderItem.objects.select_related("offer__event", "offer__category").order_by("id")),
-            Prefetch("payments", queryset=Payment.objects.order_by("id")),
-        )
+        queryset = customer_orders(customer_profile(self.request.user))
         if self.action == "list":
             params = OrderFilters(data=self.request.query_params)
             params.is_valid(raise_exception=True)
@@ -114,12 +109,15 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
                 queryset = queryset.filter(effective_status=params.validated_data["status"])
         return queryset
 
+    def serialized_order(self, order_id):
+        return self.get_serializer(self.get_queryset().get(pk=order_id)).data
+
     def create(self, request):
         serializer = ReserveSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         customer = customer_profile(request.user)
         order_id = services.reserve(customer.pk, serializer.validated_data["items"])
-        return Response(self.get_serializer(self.get_queryset().get(pk=order_id)).data, status=201)
+        return Response(self.serialized_order(order_id), status=status.HTTP_201_CREATED)
 
     @extend_schema(
         request=PaySerializer,
@@ -136,10 +134,9 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         order = self.get_object()
         serializer = PaySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        key = KeySerializer(data={"idempotency_key": request.headers.get("Idempotency-Key")})
-        key.is_valid(raise_exception=True)
+        key = parse_payment_key(request.headers)
         result = services.payment_result(
-            order.customer_id, order.pk, key.validated_data["idempotency_key"],
+            order.customer_id, order.pk, key,
             serializer.validated_data["outcome"],
         )
         return Response(PayResultSerializer(result).data)
@@ -149,7 +146,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
     def cancel(self, request, pk=None):
         order = self.get_object()
         services.cancel(order.customer_id, order.pk)
-        return Response(self.get_serializer(self.get_queryset().get(pk=order.pk)).data)
+        return Response(self.serialized_order(order.pk))
 
 
 class TicketViewSet(viewsets.ReadOnlyModelViewSet):
