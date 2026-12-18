@@ -107,7 +107,7 @@ class Offer(models.Model):
         if self.price is not None and self.price <= 0:
             errors["price"] = "Цена должна быть положительной."
         if self.capacity is not None and self.capacity <= 0:
-            errors["capacity"] = "???????Цена должна быть положительной."
+            errors["capacity"] = "Вместимость должна быть положительной."
         if errors:
             raise ValidationError(errors)
 

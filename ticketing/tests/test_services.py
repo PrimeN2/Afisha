@@ -27,8 +27,8 @@ class ReservationServiceTests(SimpleTestCase):
     def test_operation_sets_lock_timeout_before_query(self):
         query = "SELECT reserve_order(%s, %s)"
         params = [9, Jsonb([{"offer_id": 7, "quantity": 2}])]
-        with patch.object(services.connection, "cursor") as cursor_factory:
-            cursor = cursor_factory.return_value.__enter__.return_value
+        with patch.object(services, "connection") as db:
+            cursor = db.cursor.return_value.__enter__.return_value
             cursor.fetchone.return_value = (12,)
             self.assertEqual(services.run_operation.__wrapped__(query, params), 12)
         self.assertEqual(
@@ -38,8 +38,8 @@ class ReservationServiceTests(SimpleTestCase):
         cursor.fetchone.assert_called_once_with()
 
     def test_operation_propagates_a_database_failure(self):
-        with patch.object(services.connection, "cursor") as factory:
-            cursor = factory.return_value.__enter__.return_value
+        with patch.object(services, "connection") as db:
+            cursor = db.cursor.return_value.__enter__.return_value
             cursor.execute.side_effect = [None, RuntimeError("database operation failed")]
             with self.assertRaisesMessage(RuntimeError, "database operation failed"):
                 services.run_operation.__wrapped__("SELECT reserve_order(%s, %s)", [9, Jsonb([])])

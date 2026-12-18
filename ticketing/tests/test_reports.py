@@ -10,7 +10,8 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.test import APIClient
 
 from ticketing import services
-from ticketing.models import Customer, Event, Offer, Order, OrderItem, Payment, Ticket, TicketCategory, Venue
+from ticketing.tests import factories
+from ticketing.models import Customer, Order, OrderItem, Payment, Ticket
 from ticketing.reports import REPORTS, run_report, validated_report_params
 
 
@@ -42,13 +43,11 @@ class ReportTests(TransactionTestCase):
         self.customer = Customer.objects.create(
             email="reports@example.test", first_name="Анна", last_name="Петрова",
         )
-        venue = Venue.objects.create(name="Сцена", city="Москва", address="Театральная, 1")
-        start = timezone.now() + timedelta(days=2)
-        self.event = Event.objects.create(venue=venue, title="Джаз", starts_at=start, ends_at=start + timedelta(hours=2))
-        self.empty = Event.objects.create(venue=venue, title="Лекция", starts_at=start, ends_at=start + timedelta(hours=2))
-        category = TicketCategory.objects.create(name="VIP")
-        self.offer = Offer.objects.create(event=self.event, category=category, capacity=8, price=180)
-        Offer.objects.create(event=self.empty, category=category, capacity=8, price=180)
+        venue = factories.venue(city="Москва")
+        self.event = factories.event(venue, "Джаз")
+        self.empty = factories.event(venue, "Лекция", starts_at=self.event.starts_at)
+        self.offer = factories.offer(self.event, "VIP", capacity=8, price=180)
+        factories.offer(self.empty, self.offer.category, capacity=8, price=180)
         self.sale("jan", datetime(2026, 1, 15, 10, tzinfo=tz.utc), 2, 100)
         self.sale("mar", datetime(2026, 3, 10, 10, tzinfo=tz.utc), 1, 150)
         services.reserve(self.customer.pk, [{"offer_id": self.offer.pk, "quantity": 2}])

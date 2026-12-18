@@ -11,27 +11,21 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from ticketing import services
-from ticketing.models import AuditLog, Customer, Event, Offer, Order, OrderItem, Payment, Ticket, TicketCategory, Venue
+from ticketing.tests import factories
+from ticketing.models import AuditLog, Customer, Offer, Order, OrderItem, Payment, Ticket, TicketCategory
 
 
 class CheckoutTests(TransactionTestCase):
     def setUp(self):
-        user = get_user_model().objects.create_user("buyer")
-        self.buyer = Customer.objects.create(
-            user=user, email="buyer@example.test", first_name="Иван", last_name="Петров",
-        )
+        self.buyer = factories.buyer("buyer", first_name="Иван", last_name="Петров")
         self.other = Customer.objects.create(
             email="other@example.test", first_name="Анна", last_name="Петрова",
         )
-        self.venue = Venue.objects.create(name="Сцена", city="Казань", address="Театральная, 1")
-        start = timezone.now() + timedelta(days=2)
-        self.event = Event.objects.create(
-            venue=self.venue, title="Концерт", starts_at=start, ends_at=start + timedelta(hours=2),
-        )
-        self.category = TicketCategory.objects.create(name="Партер")
-        self.offer = Offer.objects.create(event=self.event, category=self.category, capacity=2, price=1500)
-        self.client = APIClient()
-        self.client.force_authenticate(user=user)
+        self.venue = factories.venue(city="Казань")
+        self.event = factories.event(self.venue, "Концерт")
+        self.offer = factories.offer(self.event, "Партер", capacity=2, price=1500)
+        self.category = self.offer.category
+        self.client = factories.authenticated_client(self.buyer.user)
 
     def test_order_helpers_follow_the_hold_deadline(self):
         response = self.reserve_api()
