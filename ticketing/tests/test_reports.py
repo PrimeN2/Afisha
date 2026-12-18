@@ -4,13 +4,37 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.db import transaction
-from django.test import TransactionTestCase
+from django.test import SimpleTestCase, TransactionTestCase
 from django.utils import timezone
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.test import APIClient
 
 from ticketing import services
 from ticketing.models import Customer, Event, Offer, Order, OrderItem, Payment, Ticket, TicketCategory, Venue
-from ticketing.reports import REPORTS, run_report
+from ticketing.reports import REPORTS, run_report, validated_report_params
+
+
+class ReportParameterTests(SimpleTestCase):
+    def test_report_defaults_and_pagination(self):
+        self.assertEqual(validated_report_params("availability", {}), {"limit": 20, "offset": 0})
+        params = validated_report_params("orders", {"customer_id": "7", "limit": "2", "offset": "5"})
+        self.assertEqual(params, {"customer_id": 7, "limit": 2, "offset": 5})
+
+    def test_unknown_report_is_rejected_before_parsing(self):
+        with self.assertRaises(NotFound):
+            validated_report_params("missing", {"limit": "-1"})
+
+    def test_filters_are_checked_for_the_selected_report(self):
+        with self.assertRaises(ValidationError) as error:
+            validated_report_params("availability", {"customer_id": "7", "paid_from": "2026-01-01"})
+        self.assertEqual(list(error.exception.detail["filters"]), ["customer_id", "paid_from"])
+
+    def test_invalid_report_date_bounds_are_rejected(self):
+        with self.assertRaises(ValidationError):
+            validated_report_params("revenue", {
+                "paid_from": "2026-03-01T00:00:00Z",
+                "paid_before": "2026-02-01T00:00:00Z",
+            })
 
 
 class ReportTests(TransactionTestCase):

@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 
-from .constants import (INVALID_DATE_RANGE)
+from .constants import INVALID_DATE_RANGE
 
 SQL_DIR = Path(__file__).resolve().with_name("sql") / "reports"
 REPORTS = {
@@ -25,14 +25,20 @@ REPORTS = {
 }
 
 
+DEFAULT_REPORT_LIMIT = 20
+MAX_REPORT_LIMIT = 100
+MAX_REPORT_OFFSET = 2**31 - 1
+PAGINATION_KEYS = {"limit", "offset"}
+
+
 class ReportFilters(serializers.Serializer):
     event_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     customer_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1, required=False)
     min_revenue = serializers.DecimalField(max_digits=16, decimal_places=2, min_value=Decimal(0), required=False)
     paid_from = serializers.DateTimeField(required=False)
     paid_before = serializers.DateTimeField(required=False)
-    limit = serializers.IntegerField(min_value=1, max_value=100, default=20)
-    offset = serializers.IntegerField(min_value=0, max_value=2**31 - 1, default=0)
+    limit = serializers.IntegerField(min_value=1, max_value=MAX_REPORT_LIMIT, default=DEFAULT_REPORT_LIMIT)
+    offset = serializers.IntegerField(min_value=0, max_value=MAX_REPORT_OFFSET, default=0)
 
     def validate(self, attrs):
         start, end = attrs.get("paid_from"), attrs.get("paid_before")
@@ -52,7 +58,7 @@ class ReportDescriptionSerializer(serializers.Serializer):
     filters = serializers.ListField(child=serializers.CharField())
 
 
-def run_report(name, *, limit=20, offset=0, **params):
+def run_report(name, *, limit=DEFAULT_REPORT_LIMIT, offset=0, **params):
     query = (SQL_DIR / f"{name}.sql").read_text(encoding="utf-8").strip()
     bound_params = {
         "event_id": None, "customer_id": None, "min_revenue": Decimal(0),
@@ -70,6 +76,17 @@ def run_report(name, *, limit=20, offset=0, **params):
         ],
         "next_offset": offset + limit if len(rows) > limit else None,
     }
+
+
+def validated_report_params(name, query_params):
+    if name not in REPORTS:
+        raise NotFound("Отчёт не найден.")
+    params = ReportFilters(data=query_params)
+    params.is_valid(raise_exception=True)
+    unsupported = set(query_params) - REPORTS[name][1] - PAGINATION_KEYS
+    if unsupported:
+        raise serializers.ValidationError({"filters": sorted(unsupported)})
+    return params.validated_data
 
 
 class ReportListView(APIView):
@@ -95,11 +112,4 @@ class ReportDetailView(APIView):
         description="Список отчётов и допустимые фильтры доступны через GET /api/reports/.",
     )
     def get(self, request, name):
-        if name not in REPORTS:
-            raise NotFound("Отчёт не найден.")
-        params = ReportFilters(data=request.query_params)
-        params.is_valid(raise_exception=True)
-        unsupported = set(request.query_params) - REPORTS[name][1] - {"limit", "offset"}
-        if unsupported:
-            raise serializers.ValidationError({"filters": sorted(unsupported)})
-        return Response(run_report(name, **params.validated_data))
+        return Response(run_report(name, **validated_report_params(name, request.query_params)))
