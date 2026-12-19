@@ -103,5 +103,6 @@ docker compose -p afisha-bench down
 ## Материалы
 
 - [Модель данных, зависимости и ограничения](docs/model.md)
+- [Подробное руководство по API и SQL-отчётам](ticketing/sql/reports/README.md)
 - [ER-диаграмма](docs/erd.svg)
 - [Сценарий двух подключений PostgreSQL](docs/concurrency.md)
