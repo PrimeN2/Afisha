@@ -21,6 +21,13 @@ class ReportParameterTests(SimpleTestCase):
         params = validated_report_params("orders", {"customer_id": "7", "limit": "2", "offset": "5"})
         self.assertEqual(params, {"customer_id": 7, "limit": 2, "offset": 5})
 
+    def test_report_pagination_enforces_maximum_limit_and_offset(self):
+        params = validated_report_params("availability", {"limit": "100", "offset": "2147483647"})
+        self.assertEqual(params, {"limit": 100, "offset": 2147483647})
+        for values in ({"limit": "101"}, {"offset": "2147483648"}):
+            with self.subTest(values=values), self.assertRaises(ValidationError):
+                validated_report_params("availability", values)
+
     def test_unknown_report_is_rejected_before_parsing(self):
         with self.assertRaises(NotFound):
             validated_report_params("missing", {"limit": "-1"})
