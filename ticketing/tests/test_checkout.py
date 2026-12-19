@@ -247,3 +247,37 @@ class CheckoutTests(TransactionTestCase):
             self.assertEqual(attempt.result(timeout=5), "P1001")
         self.assertEqual(list(Order.objects.values_list("pk", flat=True)), [winner])
         self.assertEqual(self.availability(), 0)
+
+    def test_quota_reduction_waits_for_in_flight_booking(self):
+        self.offer.capacity = 2
+        self.offer.save(update_fields=["capacity"])
+        started = Queue()
+
+        def reduce_capacity():
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_backend_pid()")
+                    started.put(cursor.fetchone()[0])
+                Offer.objects.filter(pk=self.offer.pk).update(capacity=1)
+            except DatabaseError as exc:
+                return exc.__cause__.sqlstate
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            with transaction.atomic(), connection.cursor() as cursor:
+                cursor.execute("SELECT pg_backend_pid()")
+                booking_pid = cursor.fetchone()[0]
+                services.reserve(self.buyer.pk, [{"offer_id": self.offer.pk, "quantity": 2}])
+                reduction = pool.submit(reduce_capacity)
+                waiting_pid = started.get(timeout=2)
+                deadline = monotonic() + 2
+                while True:
+                    cursor.execute("SELECT pg_blocking_pids(%s)", [waiting_pid])
+                    if booking_pid in cursor.fetchone()[0]:
+                        break
+                    self.assertLess(monotonic(), deadline, "Снижение квоты не дождалось блокировки")
+
+            self.assertEqual(reduction.result(timeout=5), "P1001")
+        self.offer.refresh_from_db()
+        self.assertEqual((self.offer.capacity, Order.objects.count(), self.availability()), (2, 1, 0))
